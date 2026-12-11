@@ -1,0 +1,2918 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Ubuntu Touch — Web Port v6.1</title>
+<style>
+  :root {
+    --orange: #E95420;
+    --aubergine: #2C001E;
+    --silver: #AEA79F;
+    --suru-bg: #F5F5F5;
+    --suru-card: #FFF;
+    --suru-border: #E0E0E0;
+    --panel: #1E1E1E;
+    --panel-hover: rgba(255,255,255,0.08);
+    --panel-text: #F5F5F5;
+    --launcher-w: 64px;
+    --top-h: 28px;
+    --text-color: #333;
+    --text-dim: #888;
+    --bg-elevated: #fff;
+    --bg-page: #F5F5F5;
+    --border-color: #E0E0E0;
+  }
+
+  body.dark {
+    --suru-bg: #1E1E1E;
+    --suru-card: #2A2A2A;
+    --suru-border: #3A3A3A;
+    --text-color: #eee;
+    --text-dim: #999;
+    --bg-elevated: #2A2A2A;
+    --bg-page: #1E1E1E;
+    --border-color: #3A3A3A;
+  }
+
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: 'Ubuntu', -apple-system, 'Segoe UI', system-ui, sans-serif;
+    background: #000;
+    -webkit-font-smoothing: antialiased;
+    color: var(--text-color);
+    transition: background 0.3s, color 0.3s;
+  }
+
+  svg { display: block; }
+
+  #device {
+    position: relative;
+    width: 100vw; height: 100vh;
+    background: var(--aubergine);
+    overflow: hidden;
+  }
+
+  /* ===== TOP PANEL ===== */
+  #top-panel {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: var(--top-h);
+    min-height: var(--top-h);
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    gap: 4px;
+    color: var(--panel-text);
+    font-size: 12px;
+    z-index: 1000;
+    overflow: hidden;
+  }
+  #top-panel .group {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    height: 100%;
+    flex-shrink: 0;
+  }
+  .panel-btn {
+    display: flex; align-items: center; justify-content: center;
+    gap: 5px;
+    padding: 0 8px; height: 100%;
+    cursor: pointer;
+    transition: background 0.12s;
+    font-size: 12px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .panel-btn:hover { background: var(--panel-hover); }
+  .panel-btn svg {
+    width: 14px; height: 14px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .panel-btn.nav-btn {
+    padding: 0 9px;
+    min-width: 28px;
+  }
+  .panel-btn.nav-btn svg { width: 15px; height: 15px; }
+  .panel-btn.nav-btn:active { background: rgba(233,84,32,0.35); }
+  .panel-btn.nav-btn.disabled { opacity: 0.35; }
+  .panel-btn.nav-btn.highlight { color: var(--orange); }
+
+  #btn-notif { position: relative; }
+  #btn-notif .panel-badge {
+    position: absolute;
+    top: 2px; right: 0;
+    min-width: 14px; height: 14px;
+    padding: 0 4px;
+    background: var(--orange);
+    color: #fff;
+    border-radius: 7px;
+    font-size: 9px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--panel);
+    pointer-events: none;
+  }
+
+  #datetime-panel {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ===== WELCOME ===== */
+  #welcome {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 50% 30%, rgba(233,84,32,0.25), transparent 60%),
+      linear-gradient(170deg, #2C001E 0%, #5E2750 55%, #E95420 130%);
+    z-index: 900;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: #fff;
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s;
+    overflow: hidden;
+  }
+  #welcome.hidden { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+
+  #particles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    background: rgba(255,255,255,0.6);
+    border-radius: 50%;
+    box-shadow: 0 0 8px rgba(255,255,255,0.4);
+    animation: floatParticle linear infinite;
+    will-change: transform;
+  }
+  @keyframes floatParticle {
+    0%   { transform: translateY(0) scale(0); opacity: 0; }
+    10%  { opacity: 0.7; }
+    90%  { opacity: 0.7; }
+    100% { transform: translateY(-110vh) scale(1); opacity: 0; }
+  }
+
+  .ubuntu-logo {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: min(70vmin, 500px);
+    height: min(70vmin, 500px);
+    opacity: 0.06;
+    z-index: 0;
+    pointer-events: none;
+    animation: logoRotate 30s linear infinite;
+  }
+  @keyframes logoRotate {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to   { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+
+  .clock-large {
+    position: relative;
+    z-index: 2;
+    font-size: clamp(64px, 14vw, 108px);
+    font-weight: 200;
+    letter-spacing: -3px;
+    line-height: 1;
+    text-shadow: 0 4px 30px rgba(0,0,0,0.35);
+    text-align: center;
+  }
+  .date-large {
+    position: relative;
+    z-index: 2;
+    margin-top: 10px;
+    font-size: clamp(13px, 2vw, 16px);
+    opacity: 0.8;
+    text-transform: capitalize;
+    text-align: center;
+  }
+  .swipe-hint {
+    position: absolute;
+    bottom: 44px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 10px;
+    opacity: 0.75;
+    animation: bounceUp 2.2s ease-in-out infinite;
+    white-space: nowrap;
+  }
+  .swipe-hint svg {
+    width: 22px; height: 22px;
+    fill: none; stroke: #fff;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .swipe-hint span { font-size: 12px; }
+  @keyframes bounceUp {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50%      { transform: translateX(-50%) translateY(-8px); }
+  }
+
+  /* ===== DASH ===== */
+  #dash {
+    position: absolute;
+    inset: var(--top-h) 0 0 0;
+    background:
+      radial-gradient(circle at 50% 30%, rgba(233,84,32,0.25), transparent 60%),
+      linear-gradient(170deg, #2C001E 0%, #5E2750 55%, #E95420 130%);
+    padding: 20px 32px 40px;
+    padding-left: calc(var(--launcher-w) + 32px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    z-index: 500;
+    transition: opacity 0.3s, transform 0.3s, visibility 0.3s;
+  }
+  #dash.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.97);
+    visibility: hidden;
+  }
+
+  .dash-search {
+    position: relative;
+    z-index: 1;
+    display: flex; align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
+    padding: 10px 16px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .dash-search svg {
+    width: 18px; height: 18px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    opacity: 0.7; flex-shrink: 0;
+  }
+  .dash-search input {
+    flex: 1;
+    background: transparent !important;
+    border: none !important;
+    color: #fff !important;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    padding: 0 !important;
+    user-select: text;
+  }
+  .dash-search input::placeholder { color: rgba(255,255,255,0.55); }
+
+  .dash-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    grid-auto-rows: max-content;
+    gap: 18px 14px;
+    align-content: start;
+    position: relative;
+    z-index: 1;
+  }
+
+  .no-results {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: rgba(255,255,255,0.6);
+    padding: 40px 20px;
+    font-size: 14px;
+  }
+
+  .app-icon {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 8px;
+    cursor: pointer;
+    padding: 6px 2px;
+    border-radius: 12px;
+    transition: transform 0.14s ease, background 0.14s;
+    position: relative;
+  }
+  .app-icon:hover { background: rgba(255,255,255,0.06); }
+  .app-icon:active { transform: scale(0.93); }
+  .app-icon.pressing { animation: longPress 0.5s ease; }
+  @keyframes longPress {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(0.92); }
+  }
+  .app-icon.hidden-app { display: none; }
+
+  .app-icon .icon-box {
+    width: 64px; height: 64px;
+    border-radius: 15px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.15);
+    background: #fff;
+    overflow: visible;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .app-icon .icon-box svg {
+    width: 34px; height: 34px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .app-icon .label {
+    font-size: 11.5px;
+    color: #fff;
+    text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.55);
+    max-width: 88px;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: 100%;
+  }
+
+  .badge {
+    position: absolute;
+    top: -4px; right: -4px;
+    min-width: 20px; height: 20px;
+    padding: 0 6px;
+    background: var(--orange);
+    color: #fff;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    border: 2px solid rgba(44,0,30,0.9);
+    z-index: 2;
+    animation: badgePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes badgePop {
+    0% { transform: scale(0); }
+    100% { transform: scale(1); }
+  }
+
+  /* ===== LAUNCHER ===== */
+  #launcher {
+    position: absolute;
+    left: 0; top: var(--top-h); bottom: 0;
+    width: var(--launcher-w);
+    background: rgba(20,20,20,0.85);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-right: 1px solid rgba(255,255,255,0.06);
+    z-index: 700;
+    display: flex; flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+    gap: 6px;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+  }
+  #launcher.show { transform: translateX(0); }
+  #launcher.hide-for-app { transform: translateX(-100%); }
+
+  .launcher-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    transition: transform 0.14s;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .launcher-icon svg {
+    width: 24px; height: 24px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .launcher-icon:hover { transform: scale(1.06); }
+  .launcher-icon:active { transform: scale(0.94); }
+  .launcher-icon.active::before {
+    content: '';
+    position: absolute;
+    left: -10px; top: 50%;
+    transform: translateY(-50%);
+    width: 3px; height: 22px;
+    background: var(--orange);
+    border-radius: 0 3px 3px 0;
+  }
+  .launcher-icon .badge {
+    top: -3px; right: -3px;
+    min-width: 16px; height: 16px;
+    font-size: 10px;
+    border-width: 1.5px;
+  }
+
+  /* ===== WINDOW ===== */
+  #window-container {
+    position: absolute;
+    inset: var(--top-h) 0 0 0;
+    z-index: 600;
+    pointer-events: none;
+    display: flex;
+  }
+  .app-window {
+    flex: 1;
+    background: var(--bg-page);
+    display: flex; flex-direction: column;
+    pointer-events: auto;
+    transform: translateY(100%) scale(0.85);
+    transform-origin: bottom center;
+    transition: transform 0.42s cubic-bezier(0.34, 1.2, 0.64, 1), opacity 0.3s;
+    overflow: hidden;
+    position: relative;
+    border-radius: 18px 18px 0 0;
+    opacity: 0;
+  }
+  .app-window.open {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    border-radius: 0;
+  }
+
+  .window-header {
+    height: 48px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border-color);
+    display: flex; align-items: center;
+    padding: 0 8px 0 4px;
+    gap: 4px;
+    color: var(--text-color);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .window-header .btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.12s;
+    flex-shrink: 0;
+  }
+  .window-header .btn:hover { background: rgba(0,0,0,0.06); }
+  .window-header .btn:active { background: rgba(0,0,0,0.12); }
+  body.dark .window-header .btn:hover { background: rgba(255,255,255,0.06); }
+  .window-header .btn svg {
+    width: 20px; height: 20px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .window-header .title {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 500;
+    margin-left: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .window-header .btn[hidden] { display: none; }
+
+  /* ===== PAGESTACK ===== */
+  #page-stack {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-page);
+  }
+  .page {
+    position: absolute;
+    inset: 0;
+    background: var(--bg-page);
+    color: var(--text-color);
+    overflow-y: auto;
+    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+  }
+  .page.hidden-right { transform: translateX(100%); pointer-events: none; }
+  .page.under { transform: translateX(-30%); }
+  .page.enter { transform: translateX(0); }
+
+  .page-content { padding: 20px; }
+
+  /* ===== UI PRIMITIVES ===== */
+  .list-card {
+    background: var(--suru-card);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .list-row {
+    display: flex; align-items: center;
+    padding: 14px 16px;
+    gap: 14px;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 14px;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: background 0.1s, transform 0.25s;
+    min-height: 52px;
+    position: relative;
+    background: var(--suru-card);
+    overflow: hidden;
+  }
+  .list-row:last-child { border-bottom: none; }
+  .list-row:hover { background: rgba(0,0,0,0.03); }
+  .list-row:active { background: rgba(0,0,0,0.06); }
+  body.dark .list-row:hover { background: rgba(255,255,255,0.04); }
+
+  .list-row.swipeable { touch-action: pan-y; }
+  .list-row .delete-bg {
+    position: absolute;
+    inset: 0;
+    background: #e74c3c;
+    display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 20px;
+    color: #fff;
+    z-index: 0;
+  }
+  .list-row .delete-bg svg {
+    width: 22px; height: 22px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    color: #fff;
+  }
+  .list-row .row-inner {
+    display: flex; align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    background: var(--suru-card);
+    z-index: 1;
+    padding: 14px 16px;
+    margin: -14px -16px;
+    transition: transform 0.25s;
+    will-change: transform;
+  }
+  .list-row.removing {
+    transform: translateX(-100%) !important;
+    opacity: 0;
+    max-height: 0;
+    padding: 0;
+    overflow: hidden;
+    transition: transform 0.3s, opacity 0.3s, max-height 0.3s 0.3s, padding 0.3s 0.3s;
+  }
+
+  .list-row svg.row-icon {
+    width: 22px; height: 22px;
+    fill: none; stroke: currentColor;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    flex-shrink: 0;
+    color: var(--orange);
+  }
+  .list-row .val { margin-left: auto; color: var(--text-dim); font-size: 13px; }
+  .list-row .chev { margin-left: auto; color: var(--text-dim); }
+
+  .btn-primary {
+    background: var(--orange);
+    color: #fff;
+    border: none;
+    padding: 11px 24px;
+    border-radius: 22px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-primary:hover { background: #d14818; }
+  .btn-primary:active { transform: scale(0.96); }
+  .btn-secondary {
+    background: transparent;
+    color: var(--orange);
+    border: 1.5px solid var(--orange);
+    padding: 9px 22px;
+    border-radius: 22px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+  }
+
+  /* ===== TERMINAL ===== */
+  .terminal-wrap {
+    background: #1a1a1a;
+    height: 100%;
+    display: flex; flex-direction: column;
+    font-family: 'Ubuntu Mono', 'Courier New', monospace;
+    font-size: 13px;
+    color: #ddd;
+    user-select: text;
+  }
+  .terminal-out {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    line-height: 1.55;
+  }
+  .terminal-out .cmd { color: #4af626; }
+  .terminal-out .err { color: #ff5555; }
+  .terminal-out .path { color: #6ab7ff; }
+  .terminal-input-line {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    border-top: 1px solid #333;
+    background: #151515;
+    gap: 6px;
+  }
+  .terminal-prompt { color: #4af626; white-space: nowrap; font-size: 13px; }
+  .terminal-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #ddd;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    padding: 0;
+    user-select: text;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    background: var(--bg-elevated);
+    color: var(--text-color);
+    user-select: text;
+    transition: border-color 0.15s;
+  }
+  input:focus, textarea:focus { border-color: var(--orange); }
+
+  /* ===== NOTIFICATION SHADE ===== */
+  #notif-shade {
+    position: absolute;
+    top: var(--top-h); left: 0; right: 0; bottom: 0;
+    background: rgba(20,20,20,0.92);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    z-index: 1100;
+    transform: translateY(-100%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    color: #fff;
+  }
+  #notif-shade.show { transform: translateY(0); }
+
+  .notif-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    color: #fff;
+  }
+  .notif-header h3 { font-size: 16px; font-weight: 500; }
+  .notif-header .notif-actions { display: flex; gap: 8px; }
+  .notif-header button {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .notif-header button:hover { background: rgba(255,255,255,0.2); }
+  .notif-header button:active { transform: scale(0.96); }
+
+  .notif-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+    display: flex; flex-direction: column;
+    gap: 10px;
+  }
+
+  .notif-card {
+    background: rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex; gap: 12px;
+    align-items: flex-start;
+    color: #fff;
+    animation: notifIn 0.3s cubic-bezier(0.34, 1.3, 0.64, 1);
+    position: relative;
+  }
+  @keyframes notifIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .notif-card .notif-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .notif-card .notif-icon svg {
+    width: 20px; height: 20px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .notif-card .notif-body { flex: 1; min-width: 0; }
+  .notif-card .notif-title {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .notif-card .notif-text {
+    font-size: 12.5px;
+    color: rgba(255,255,255,0.65);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .notif-card .notif-time {
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    margin-top: 6px;
+  }
+  .notif-card .notif-close {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .notif-card .notif-close:hover { background: rgba(255,255,255,0.15); }
+  .notif-card .notif-close svg {
+    width: 12px; height: 12px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .notif-empty {
+    text-align: center;
+    color: rgba(255,255,255,0.4);
+    padding: 60px 20px;
+    font-size: 14px;
+  }
+
+  /* ===== SPREAD ===== */
+  #spread {
+    position: absolute;
+    inset: var(--top-h) 0 0 0;
+    background: rgba(20,20,20,0.85);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    z-index: 800;
+    display: none;
+    flex-direction: column;
+    padding: 24px;
+    gap: 18px;
+    overflow-y: auto;
+  }
+  #spread.show { display: flex; }
+  .spread-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 18px;
+  }
+  .spread-card {
+    height: 260px;
+    background: var(--bg-elevated);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    transition: transform 0.2s;
+    display: flex; flex-direction: column;
+  }
+  .spread-card:hover { transform: translateY(-4px); }
+  .spread-card .card-header {
+    height: 44px;
+    background: rgba(0,0,0,0.04);
+    display: flex; align-items: center;
+    padding: 0 14px;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-color);
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+  .spread-card .card-header svg {
+    width: 18px; height: 18px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    color: var(--orange);
+  }
+  .spread-card .card-close {
+    margin-left: auto;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .spread-card .card-close:hover { background: rgba(0,0,0,0.1); }
+  .spread-card .card-close svg { width: 14px; height: 14px; color: var(--text-dim); }
+  .spread-card .card-body {
+    flex: 1;
+    background: var(--bg-page);
+    color: var(--text-dim);
+    overflow: hidden;
+  }
+  .spread-empty {
+    grid-column: 1/-1;
+    padding: 60px 20px;
+    text-align: center;
+    color: rgba(255,255,255,0.5);
+    font-size: 14px;
+  }
+
+  /* ===== CONTEXT MENU ===== */
+  #context-menu {
+    position: absolute;
+    background: rgba(35,35,35,0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 12px;
+    padding: 6px;
+    color: #fff;
+    min-width: 180px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+    z-index: 3000;
+    display: none;
+    animation: ctxIn 0.18s cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+  @keyframes ctxIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  #context-menu.show { display: block; }
+  .ctx-item {
+    display: flex; align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .ctx-item:hover { background: rgba(255,255,255,0.1); }
+  .ctx-item:active { background: rgba(233,84,32,0.4); }
+  .ctx-item svg {
+    width: 18px; height: 18px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    opacity: 0.85;
+  }
+  .ctx-item.danger { color: #ff6b6b; }
+  .ctx-sep { height: 1px; background: rgba(255,255,255,0.1); margin: 4px 6px; }
+
+  /* ===== HOME INDICATOR ===== */
+  #home-indicator {
+    position: absolute;
+    bottom: 10px; left: 50%;
+    transform: translateX(-50%);
+    width: 110px; height: 4px;
+    background: rgba(255,255,255,0.35);
+    border-radius: 2px;
+    z-index: 2000;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+  }
+  #home-indicator:hover { background: rgba(255,255,255,0.65); }
+  #home-indicator:active { transform: translateX(-50%) scaleX(0.9); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 3px; }
+
+  #toast {
+    position: absolute;
+    bottom: 70px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(30,30,30,0.95);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    z-index: 3000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== EDGE SWIPE HINTS ===== */
+  .edge-swipe {
+    position: absolute;
+    z-index: 1500;
+    pointer-events: none;
+    background: rgba(233,84,32,0.5);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .edge-swipe.active { opacity: 1; }
+  .edge-swipe.left { left: 0; top: var(--top-h); bottom: 0; width: 3px; }
+  .edge-swipe.bottom { left: 0; right: 0; bottom: 0; height: 3px; }
+  .edge-swipe.top { left: 0; right: 0; top: var(--top-h); height: 3px; }
+
+  /* ===== MOBILE ===== */
+  @media (max-width: 500px) {
+    :root { --launcher-w: 56px; --top-h: 32px; }
+    #dash { padding-left: 20px; padding-right: 20px; }
+    .app-icon .icon-box { width: 56px; height: 56px; border-radius: 13px; }
+    .app-icon .icon-box svg { width: 30px; height: 30px; }
+    .panel-btn.nav-btn { padding: 0 8px; min-width: 30px; }
+    .panel-btn.nav-btn svg { width: 17px; height: 17px; }
+    #datetime-panel { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div id="device">
+
+  <div class="edge-swipe left" id="edge-left"></div>
+  <div class="edge-swipe bottom" id="edge-bottom"></div>
+  <div class="edge-swipe top" id="edge-top"></div>
+
+  <!-- TOP PANEL -->
+  <div id="top-panel">
+    <div class="group">
+      <div class="panel-btn" id="clock-panel">--:--</div>
+    </div>
+    <div class="group">
+      <div class="panel-btn nav-btn" id="btn-home" title="Домой">
+        <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      </div>
+      <div class="panel-btn nav-btn disabled" id="btn-back-panel" title="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </div>
+      <div class="panel-btn nav-btn" id="btn-apps" title="Все приложения">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+      </div>
+      <div class="panel-btn" id="btn-notif" title="Уведомления">
+        <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      </div>
+      <div class="panel-btn" id="datetime-panel">--</div>
+    </div>
+  </div>
+
+  <!-- WELCOME -->
+  <div id="welcome">
+    <div class="ubuntu-logo">
+      <svg viewBox="0 0 100 100" fill="none" stroke="#ffffff" stroke-width="2" style="width:100%;height:100%">
+        <circle cx="50" cy="50" r="40"/>
+        <circle cx="50" cy="20" r="6" fill="#ffffff"/>
+        <circle cx="50" cy="80" r="6" fill="#ffffff"/>
+        <circle cx="26" cy="36" r="6" fill="#ffffff"/>
+        <circle cx="74" cy="64" r="6" fill="#ffffff"/>
+        <circle cx="74" cy="36" r="6" fill="#ffffff"/>
+        <circle cx="26" cy="64" r="6" fill="#ffffff"/>
+      </svg>
+    </div>
+    <div id="particles"></div>
+    <div class="clock-large" id="clock-large">--:--</div>
+    <div class="date-large" id="date-large">Загрузка...</div>
+    <div class="swipe-hint">
+      <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      <span>Свайп вверх, чтобы разблокировать</span>
+    </div>
+  </div>
+
+  <!-- DASH -->
+  <div id="dash" class="hidden">
+    <div class="dash-search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>
+      <input type="text" id="search-input" placeholder="Поиск приложений..." autocapitalize="off" autocomplete="off">
+    </div>
+    <div class="dash-grid" id="dash-grid"></div>
+  </div>
+
+  <!-- LAUNCHER -->
+  <div id="launcher"></div>
+
+  <!-- WINDOW -->
+  <div id="window-container">
+    <div class="app-window" id="app-window">
+      <div class="window-header">
+        <div class="btn" id="btn-back" onclick="pageStackBack()" hidden>
+          <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+        </div>
+        <div class="btn" id="btn-close" onclick="closeApp()" hidden>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </div>
+        <div class="title" id="window-title">Приложение</div>
+        <div class="btn" onclick="toggleSpread()">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </div>
+      </div>
+      <div id="page-stack"></div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION SHADE -->
+  <div id="notif-shade">
+    <div class="notif-header">
+      <h3>Уведомления</h3>
+      <div class="notif-actions">
+        <button id="notif-clear">Очистить</button>
+        <button id="notif-close">×</button>
+      </div>
+    </div>
+    <div class="notif-list" id="notif-list"></div>
+  </div>
+
+  <!-- SPREAD -->
+  <div id="spread"></div>
+
+  <!-- CONTEXT MENU -->
+  <div id="context-menu"></div>
+
+  <!-- HOME -->
+  <div id="home-indicator" title="Домой"></div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+/* ==========================================================
+   STORAGE
+   ========================================================== */
+const Storage = {
+  prefix: 'ubuntu-touch-v6:',
+  get(key, def) {
+    try {
+      const v = localStorage.getItem(this.prefix + key);
+      return v === null ? def : JSON.parse(v);
+    } catch { return def; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(this.prefix + key, JSON.stringify(value)); } catch {}
+  }
+};
+
+/* ==========================================================
+   VIRTUAL FS
+   ========================================================== */
+const FS = {
+  data: null,
+  init() {
+    this.data = Storage.get('fs', null);
+    if (!this.data) {
+      this.data = {
+        '/': { type: 'dir', children: {
+          'home': { type: 'dir', children: {
+            'user': { type: 'dir', children: {
+              'Documents': { type: 'dir', children: {} },
+              'Downloads': { type: 'dir', children: {} },
+              'Pictures': { type: 'dir', children: {} },
+              'Music': { type: 'dir', children: {} },
+              'notes.txt': { type: 'file', content: 'Добро пожаловать в Ubuntu Touch!\nЭто виртуальная файловая система.\n' },
+              'readme.md': { type: 'file', content: '# Ubuntu Touch Web Port v6.1\n\n- Свайпы от краёв\n- Живые обои\n- Уведомления\n- Поиск\n- Swipe-to-delete\n- Звуки\n- PageStack\n' }
+            }}
+          }}
+        }}
+      };
+      this.save();
+    }
+  },
+  save() { Storage.set('fs', this.data); },
+  norm(path, cwd = '/home/user') {
+    if (!path) return cwd;
+    let base = path.startsWith('/') ? '' : cwd;
+    const parts = (base + '/' + path).split('/').filter(Boolean);
+    const stack = [];
+    for (const p of parts) {
+      if (p === '.') continue;
+      if (p === '..') { stack.pop(); continue; }
+      stack.push(p);
+    }
+    return '/' + stack.join('/');
+  },
+  get(path, cwd = '/home/user') {
+    const norm = this.norm(path, cwd);
+    if (norm === '/') return this.data['/'];
+    const parts = norm.split('/').filter(Boolean);
+    let node = this.data['/'];
+    for (const p of parts) {
+      if (!node || node.type !== 'dir' || !node.children[p]) return null;
+      node = node.children[p];
+    }
+    return node;
+  },
+  set(path, node, cwd = '/home/user') {
+    const norm = this.norm(path, cwd);
+    const parentPath = norm.substring(0, norm.lastIndexOf('/')) || '/';
+    const name = norm.substring(norm.lastIndexOf('/') + 1);
+    const parent = this.get(parentPath, '/');
+    if (!parent || parent.type !== 'dir') return false;
+    parent.children[name] = node;
+    this.save();
+    return true;
+  },
+  remove(path, cwd = '/home/user') {
+    const norm = this.norm(path, cwd);
+    if (norm === '/') return false;
+    const parentPath = norm.substring(0, norm.lastIndexOf('/')) || '/';
+    const name = norm.substring(norm.lastIndexOf('/') + 1);
+    const parent = this.get(parentPath, '/');
+    if (!parent || !parent.children[name]) return false;
+    delete parent.children[name];
+    this.save();
+    return true;
+  },
+  ls(path, cwd = '/home/user') {
+    const node = this.get(path, cwd);
+    if (!node) return null;
+    if (node.type === 'file') return [path];
+    return Object.keys(node.children).sort();
+  }
+};
+
+/* ==========================================================
+   NOTES
+   ========================================================== */
+const Notes = {
+  all: [],
+  init() {
+    this.all = Storage.get('notes', [
+      { id: 'n1', title: 'Добро пожаловать', body: 'Первая заметка.\nАвтосохранение включено.', updated: Date.now(), read: false }
+    ]);
+  },
+  save() { Storage.set('notes', this.all); },
+  create(title = 'Новая заметка', body = '') {
+    const note = { id: 'n' + Date.now(), title, body, updated: Date.now(), read: true };
+    this.all.unshift(note);
+    this.save();
+    return note;
+  },
+  update(id, patch) {
+    const n = this.all.find(x => x.id === id);
+    if (n) { Object.assign(n, patch, { updated: Date.now() }); this.save(); }
+  },
+  remove(id) {
+    this.all = this.all.filter(x => x.id !== id);
+    this.save();
+  },
+  get(id) { return this.all.find(x => x.id === id); },
+  unread() { return this.all.filter(n => !n.read).length; },
+  markAllRead() { this.all.forEach(n => n.read = true); this.save(); }
+};
+
+/* ==========================================================
+   NOTIFICATIONS
+   ========================================================== */
+const Notifications = {
+  all: [],
+  init() {
+    this.all = Storage.get('notifications', []);
+  },
+  save() { Storage.set('notifications', this.all); },
+  add(n) {
+    const notif = {
+      id: 'n' + Date.now() + Math.random().toString(36).slice(2, 6),
+      app: n.app || 'system',
+      title: n.title || 'Уведомление',
+      body: n.body || '',
+      icon: n.icon || 'system',
+      time: Date.now()
+    };
+    this.all.unshift(notif);
+    if (this.all.length > 30) this.all = this.all.slice(0, 30);
+    this.save();
+    renderNotifBadge();
+    if (document.getElementById('notif-shade').classList.contains('show')) {
+      renderNotifList();
+    }
+    Sound.play('notify');
+    return notif;
+  },
+  remove(id) {
+    this.all = this.all.filter(n => n.id !== id);
+    this.save();
+    renderNotifBadge();
+    renderNotifList();
+  },
+  clear() {
+    this.all = [];
+    this.save();
+    renderNotifBadge();
+    renderNotifList();
+  }
+};
+
+/* ==========================================================
+   SOUND
+   ========================================================== */
+const Sound = {
+  ctx: null,
+  enabled: true,
+  init() {
+    this.enabled = Storage.get('sound-enabled', true);
+  },
+  ensureCtx() {
+    if (!this.ctx) {
+      try {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch { return null; }
+    }
+    return this.ctx;
+  },
+  play(type) {
+    if (!this.enabled) return;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    try {
+      const notes = {
+        click: { freq: 800, dur: 0.05, gain: 0.04, type: 'sine' },
+        open: { freq: 500, dur: 0.15, gain: 0.05, type: 'sine', slide: 800 },
+        close: { freq: 600, dur: 0.15, gain: 0.05, type: 'sine', slide: 300 },
+        notify: { freq: 900, dur: 0.12, gain: 0.06, type: 'sine', slide: 1200 },
+        error: { freq: 200, dur: 0.2, gain: 0.08, type: 'square' }
+      }[type] || { freq: 600, dur: 0.06, gain: 0.04, type: 'sine' };
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = notes.type;
+      osc.frequency.setValueAtTime(notes.freq, ctx.currentTime);
+      if (notes.slide) {
+        osc.frequency.exponentialRampToValueAtTime(notes.slide, ctx.currentTime + notes.dur);
+      }
+      gain.gain.setValueAtTime(notes.gain, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + notes.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + notes.dur);
+    } catch {}
+  },
+  setEnabled(v) {
+    this.enabled = v;
+    Storage.set('sound-enabled', v);
+  }
+};
+
+/* ==========================================================
+   SETTINGS
+   ========================================================== */
+const Settings = {
+  data: {},
+  init() {
+    this.data = Storage.get('settings', {
+      deviceName: 'ubuntu-touch',
+      theme: 'light',
+      volume: 80,
+      wifi: true,
+      bluetooth: false,
+      sound: true
+    });
+    this.applyTheme();
+    Sound.setEnabled(this.data.sound !== false);
+  },
+  save() { Storage.set('settings', this.data); },
+  get(k) { return this.data[k]; },
+  set(k, v) { this.data[k] = v; this.save(); },
+  applyTheme() {
+    document.body.classList.toggle('dark', this.data.theme === 'dark');
+  }
+};
+
+/* ==========================================================
+   PAGESTACK
+   ========================================================== */
+const PageStack = {
+  stack: [],
+  container: null,
+  headerTitle: null,
+  btnBack: null,
+  btnClose: null,
+
+  init() {
+    this.container = document.getElementById('page-stack');
+    this.headerTitle = document.getElementById('window-title');
+    this.btnBack = document.getElementById('btn-back');
+    this.btnClose = document.getElementById('btn-close');
+  },
+
+  clear() {
+    this.stack = [];
+    this.container.innerHTML = '';
+  },
+
+  push(page) {
+    const el = document.createElement('div');
+    el.className = 'page hidden-right';
+    el.appendChild(page.render());
+    this.container.appendChild(el);
+
+    const prev = this.stack[this.stack.length - 1];
+    if (prev) { prev.el.classList.remove('enter'); prev.el.classList.add('under'); }
+
+    requestAnimationFrame(() => {
+      el.classList.remove('hidden-right');
+      el.classList.add('enter');
+    });
+
+    this.stack.push({ el, page });
+    this.updateHeader();
+    updateNavButtons();
+    return el;
+  },
+
+  pop() {
+    if (this.stack.length <= 1) {
+      if (this.stack.length === 1) {
+        const cur = this.stack[0].page;
+        if (cur.onBack && cur.onBack() === false) return;
+      }
+      if (this.stack.length === 1) { closeApp(); return; }
+      return;
+    }
+    const cur = this.stack[this.stack.length - 1];
+    const page = cur.page;
+    if (page.onBack && page.onBack() === false) return;
+
+    cur.el.classList.remove('enter');
+    cur.el.classList.add('hidden-right');
+    setTimeout(() => cur.el.remove(), 320);
+    this.stack.pop();
+
+    const prev = this.stack[this.stack.length - 1];
+    if (prev) { prev.el.classList.remove('under'); prev.el.classList.add('enter'); }
+    this.updateHeader();
+    updateNavButtons();
+  },
+
+  replace(page) {
+    if (this.stack.length === 0) { this.push(page); return; }
+    const cur = this.stack[this.stack.length - 1];
+    cur.el.remove();
+    this.stack.pop();
+    this.push(page);
+  },
+
+  updateHeader() {
+    const top = this.stack[this.stack.length - 1];
+    if (!top) return;
+    const title = top.page.title || '';
+    this.headerTitle.textContent = typeof title === 'function' ? title() : title;
+    if (this.stack.length > 1) {
+      this.btnBack.hidden = false;
+      this.btnClose.hidden = true;
+    } else {
+      this.btnBack.hidden = true;
+      this.btnClose.hidden = false;
+    }
+  },
+
+  reset() {
+    this.clear();
+    document.getElementById('window-title').textContent = '';
+    updateNavButtons();
+  }
+};
+
+/* ==========================================================
+   SWIPE-TO-DELETE
+   ========================================================== */
+function makeSwipeable(row, onDelete) {
+  row.classList.add('swipeable');
+
+  // оборачиваем содержимое в inner
+  const inner = document.createElement('div');
+  inner.className = 'row-inner';
+  while (row.firstChild) {
+    inner.appendChild(row.firstChild);
+  }
+  row.appendChild(inner);
+
+  // фон удаления — под inner
+  const delBg = document.createElement('div');
+  delBg.className = 'delete-bg';
+  delBg.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6v14h12V6"/></svg>';
+  row.insertBefore(delBg, inner);
+
+  let startX = 0, startY = 0;
+  let currentX = 0;
+  let tracking = false;
+  let horizontal = false;
+
+  const start = (e) => {
+    const pt = e.touches ? e.touches[0] : e;
+    startX = pt.clientX;
+    startY = pt.clientY;
+    currentX = 0;
+    tracking = true;
+    horizontal = false;
+    inner.style.transition = 'none';
+  };
+
+  const move = (e) => {
+    if (!tracking) return;
+    const pt = e.touches ? e.touches[0] : e;
+    const dx = pt.clientX - startX;
+    const dy = pt.clientY - startY;
+    if (!horizontal && Math.abs(dx) > Math.abs(dy) + 5) horizontal = true;
+    if (!horizontal) return;
+    currentX = Math.min(0, Math.max(-row.offsetWidth, dx));
+    inner.style.transform = `translateX(${currentX}px)`;
+    if (e.cancelable) e.preventDefault();
+  };
+
+  const end = () => {
+    if (!tracking) return;
+    tracking = false;
+    inner.style.transition = 'transform 0.25s';
+    if (currentX < -row.offsetWidth * 0.4) {
+      inner.style.transform = `translateX(${-row.offsetWidth}px)`;
+      setTimeout(() => {
+        row.classList.add('removing');
+        setTimeout(() => {
+          if (onDelete) onDelete();
+          else row.remove();
+        }, 300);
+      }, 100);
+    } else {
+      inner.style.transform = 'translateX(0)';
+    }
+  };
+
+  row.addEventListener('touchstart', start, {passive: true});
+  row.addEventListener('touchmove', move, {passive: false});
+  row.addEventListener('touchend', end);
+  row.addEventListener('touchcancel', end);
+  row.addEventListener('mousedown', start);
+  row.addEventListener('mousemove', move);
+  row.addEventListener('mouseup', end);
+  row.addEventListener('mouseleave', () => { if (tracking) end(); });
+
+  row.addEventListener('click', (e) => {
+    if (Math.abs(currentX) > 5) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+}
+
+/* ==========================================================
+   APPS
+   ========================================================== */
+const Apps = {};
+
+/* ---------- FILES ---------- */
+Apps.files = {
+  title: 'Файлы',
+  open() {
+    PageStack.clear();
+    PageStack.push(this.browsePage('/home/user'));
+  },
+  browsePage(path) {
+    const self = this;
+    return {
+      title: 'Файлы',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        const items = FS.ls(path) || [];
+        const card = document.createElement('div');
+        card.className = 'list-card';
+
+        if (path !== '/') {
+          const row = document.createElement('div');
+          row.className = 'list-row';
+          row.innerHTML = `<svg class="row-icon" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>..`;
+          row.onclick = () => {
+            const parent = path.substring(0, path.lastIndexOf('/')) || '/';
+            PageStack.replace(self.browsePage(parent));
+          };
+          card.appendChild(row);
+        }
+
+        if (items.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'list-row';
+          empty.style.color = 'var(--text-dim)';
+          empty.textContent = 'Папка пуста';
+          card.appendChild(empty);
+        } else {
+          items.forEach(name => {
+            const full = (path === '/' ? '' : path) + '/' + name;
+            const node = FS.get(full);
+            const row = document.createElement('div');
+            row.className = 'list-row';
+            const isDir = node.type === 'dir';
+            row.innerHTML = `
+              <svg class="row-icon" viewBox="0 0 24 24">${isDir
+                ? '<path d="M4 4h6l2 3h8v13H4z"/>'
+                : '<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8"/>'}</svg>
+              <span>${escapeHtml(name)}</span>
+              ${isDir ? '<span class="chev">›</span>' : ''}
+            `;
+            row.onclick = () => {
+              if (isDir) PageStack.push(self.browsePage(full));
+              else PageStack.push(self.filePage(full));
+            };
+            makeSwipeable(row, () => {
+              FS.remove(full);
+              toast('Удалено: ' + name);
+              Sound.play('close');
+            });
+            card.appendChild(row);
+          });
+        }
+        wrap.appendChild(card);
+        return wrap;
+      }
+    };
+  },
+  filePage(path) {
+    const name = path.substring(path.lastIndexOf('/') + 1);
+    return {
+      title: name,
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        const node = FS.get(path);
+        const ta = document.createElement('textarea');
+        ta.rows = 15;
+        ta.value = node.content || '';
+        ta.style.fontFamily = "'Ubuntu Mono', monospace";
+        ta.style.fontSize = '13px';
+        ta.style.minHeight = '300px';
+        wrap.appendChild(ta);
+
+        const bar = document.createElement('div');
+        bar.style.cssText = 'display:flex;gap:10px;margin-top:16px;';
+
+        const save = document.createElement('button');
+        save.className = 'btn-primary';
+        save.textContent = 'Сохранить';
+        save.onclick = () => {
+          FS.set(path, { type: 'file', content: ta.value });
+          toast('Файл сохранён');
+          Sound.play('click');
+        };
+
+        const del = document.createElement('button');
+        del.className = 'btn-secondary';
+        del.textContent = 'Удалить';
+        del.onclick = () => {
+          if (confirm('Удалить файл?')) {
+            FS.remove(path);
+            toast('Файл удалён');
+            PageStack.pop();
+          }
+        };
+
+        bar.appendChild(save);
+        bar.appendChild(del);
+        wrap.appendChild(bar);
+        return wrap;
+      }
+    };
+  }
+};
+
+/* ---------- TERMINAL ---------- */
+Apps.terminal = {
+  title: 'Терминал',
+  cwd: '/home/user',
+  history: [],
+  histIdx: -1,
+  open() {
+    PageStack.clear();
+    PageStack.push(this.termPage());
+  },
+  termPage() {
+    const self = this;
+    return {
+      title: 'Терминал',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'terminal-wrap';
+        const out = document.createElement('div');
+        out.className = 'terminal-out';
+        const line = document.createElement('div');
+        line.className = 'terminal-input-line';
+        const prompt = document.createElement('span');
+        prompt.className = 'terminal-prompt';
+        const input = document.createElement('input');
+        input.className = 'terminal-input';
+        input.autocapitalize = 'off';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+
+        const setPrompt = () => {
+          const p = self.cwd.replace('/home/user', '~');
+          prompt.textContent = `user@${Settings.get('deviceName')}:${p}$`;
+        };
+        setPrompt();
+
+        line.appendChild(prompt);
+        line.appendChild(input);
+        wrap.appendChild(out);
+        wrap.appendChild(line);
+        out.innerHTML = `Ubuntu Touch Terminal v6.1\nВведите <span class="cmd">help</span> для списка команд\n\n`;
+
+        const write = (html, cls = '') => {
+          const div = document.createElement('div');
+          div.className = cls;
+          div.innerHTML = html;
+          out.appendChild(div);
+          out.scrollTop = out.scrollHeight;
+        };
+
+        const run = (raw) => {
+          const cmd = raw.trim();
+          if (!cmd) return;
+          write(`<span class="cmd">${escapeHtml(prompt.textContent)}</span> ${escapeHtml(cmd)}`);
+          self.history.push(cmd);
+          self.histIdx = self.history.length;
+
+          const [name, ...args] = cmd.split(/\s+/);
+          try {
+            switch (name) {
+              case 'help':
+                write(`Доступные команды:
+  ls [path]        список файлов
+  cd <path>        сменить директорию
+  pwd              текущая директория
+  cat <file>       показать содержимое
+  touch <file>     создать файл
+  mkdir <dir>      создать папку
+  rm <path>        удалить
+  echo <text>      вывести текст
+  clear            очистить экран
+  date             текущая дата
+  whoami           имя пользователя
+  uname            информация о системе
+  neofetch         красивая инфо
+  notify <text>    отправить уведомление
+  history          история команд
+  help             эта справка`);
+                break;
+              case 'ls': {
+                const p = args[0] || self.cwd;
+                const items = FS.ls(p, self.cwd);
+                if (!items) { write(`ls: ${p}: нет такого файла`, 'err'); break; }
+                write(items.map(n => {
+                  const node = FS.get((p === '/' ? '' : p) + '/' + n, '/');
+                  return node && node.type === 'dir' ? `<span class="path">${n}/</span>` : n;
+                }).join('   '));
+                break;
+              }
+              case 'cd': {
+                const target = args[0] || '/home/user';
+                const norm = FS.norm(target, self.cwd);
+                const node = FS.get(norm);
+                if (!node) { write(`cd: ${target}: нет такой директории`, 'err'); break; }
+                if (node.type !== 'dir') { write(`cd: ${target}: не директория`, 'err'); break; }
+                self.cwd = norm;
+                setPrompt();
+                break;
+              }
+              case 'pwd': write(self.cwd); break;
+              case 'cat': {
+                if (!args[0]) { write('cat: не указан файл', 'err'); break; }
+                const node = FS.get(args[0], self.cwd);
+                if (!node) { write(`cat: ${args[0]}: нет файла`, 'err'); break; }
+                if (node.type === 'dir') { write(`cat: ${args[0]}: это директория`, 'err'); break; }
+                write(escapeHtml(node.content || ''));
+                break;
+              }
+              case 'touch': {
+                if (!args[0]) { write('touch: не указан файл', 'err'); break; }
+                const p = FS.norm(args[0], self.cwd);
+                if (FS.get(p)) { write(`touch: ${args[0]}: уже существует`, 'err'); break; }
+                FS.set(p, { type: 'file', content: '' });
+                write(`Создан: ${args[0]}`);
+                break;
+              }
+              case 'mkdir': {
+                if (!args[0]) { write('mkdir: не указана папка', 'err'); break; }
+                const p = FS.norm(args[0], self.cwd);
+                if (FS.get(p)) { write(`mkdir: ${args[0]}: уже существует`, 'err'); break; }
+                FS.set(p, { type: 'dir', children: {} });
+                write(`Создана папка: ${args[0]}`);
+                break;
+              }
+              case 'rm': {
+                if (!args[0]) { write('rm: не указан путь', 'err'); break; }
+                const p = FS.norm(args[0], self.cwd);
+                if (!FS.get(p)) { write(`rm: ${args[0]}: нет такого`, 'err'); break; }
+                FS.remove(p);
+                write(`Удалено: ${args[0]}`);
+                break;
+              }
+              case 'echo': write(escapeHtml(args.join(' '))); break;
+              case 'clear': out.innerHTML = ''; break;
+              case 'date': write(new Date().toString()); break;
+              case 'whoami': write('user'); break;
+              case 'uname': write('Linux ubuntu-touch 5.4.0 #1 SMP aarch64 GNU/Linux'); break;
+              case 'notify': {
+                if (!args.length) { write('notify: нужен текст', 'err'); break; }
+                Notifications.add({ app: 'terminal', title: 'Терминал', body: args.join(' '), icon: 'terminal' });
+                write('Уведомление отправлено');
+                break;
+              }
+              case 'history':
+                write(self.history.map((c, i) => `${i + 1}  ${escapeHtml(c)}`).join('\n'));
+                break;
+              case 'neofetch':
+                write(`<span style="color:#E95420">         _   </span>
+<span style="color:#E95420">     ---(_)  </span>  user@${Settings.get('deviceName')}
+<span style="color:#E95420"> _/  ---  \\ </span>  ---------------------
+<span style="color:#E95420">(_) |   |   </span>  OS: Ubuntu Touch Web v6.1
+<span style="color:#E95420">  \\  --- _/ </span>  Shell: js-sh
+<span style="color:#E95420">     ---(_)  </span>  Terminal: web-term v6.1`);
+                break;
+              case 'sudo':
+                write('user is not in the sudoers file. This incident will be reported.', 'err');
+                break;
+              default: write(`${escapeHtml(name)}: команда не найдена`, 'err');
+            }
+          } catch (e) { write('Ошибка: ' + e.message, 'err'); }
+        };
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const val = input.value;
+            input.value = '';
+            run(val);
+          } else if (e.key === 'ArrowUp') {
+            if (self.histIdx > 0) {
+              self.histIdx--;
+              input.value = self.history[self.histIdx] || '';
+              e.preventDefault();
+            }
+          } else if (e.key === 'ArrowDown') {
+            if (self.histIdx < self.history.length - 1) {
+              self.histIdx++;
+              input.value = self.history[self.histIdx] || '';
+            } else {
+              self.histIdx = self.history.length;
+              input.value = '';
+            }
+            e.preventDefault();
+          }
+        });
+
+        setTimeout(() => input.focus(), 300);
+        wrap.addEventListener('click', () => input.focus());
+        return wrap;
+      }
+    };
+  }
+};
+
+/* ---------- NOTES ---------- */
+Apps.notes = {
+  title: 'Заметки',
+  open() {
+    PageStack.clear();
+    PageStack.push(this.listPage());
+    Notes.markAllRead();
+    renderBadges();
+  },
+  listPage() {
+    const self = this;
+    return {
+      title: 'Заметки',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+
+        const addBtn = document.createElement('button');
+        addBtn.className = 'btn-primary';
+        addBtn.textContent = '+ Новая заметка';
+        addBtn.style.marginBottom = '16px';
+        addBtn.onclick = () => {
+          const note = Notes.create();
+          PageStack.push(self.editPage(note.id));
+          Sound.play('click');
+        };
+        wrap.appendChild(addBtn);
+
+        const card = document.createElement('div');
+        card.className = 'list-card';
+
+        if (Notes.all.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'list-row';
+          empty.style.color = 'var(--text-dim)';
+          empty.textContent = 'Нет заметок';
+          card.appendChild(empty);
+        } else {
+          Notes.all.forEach(n => {
+            const row = document.createElement('div');
+            row.className = 'list-row';
+            const preview = (n.body || '').slice(0, 40).replace(/\n/g, ' ');
+            row.innerHTML = `
+              <svg class="row-icon" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8"/></svg>
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(n.title || 'Без названия')}</div>
+                <div style="font-size:12px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(preview)}</div>
+              </div>
+            `;
+            row.onclick = () => PageStack.push(self.editPage(n.id));
+            makeSwipeable(row, () => {
+              Notes.remove(n.id);
+              toast('Заметка удалена');
+              renderBadges();
+              Sound.play('close');
+            });
+            card.appendChild(row);
+          });
+        }
+        wrap.appendChild(card);
+        return wrap;
+      }
+    };
+  },
+  editPage(id) {
+    const note = Notes.get(id);
+    return {
+      title: note ? note.title : 'Заметка',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        const titleIn = document.createElement('input');
+        titleIn.value = note.title;
+        titleIn.placeholder = 'Заголовок';
+        titleIn.style.marginBottom = '12px';
+        const bodyTa = document.createElement('textarea');
+        bodyTa.value = note.body;
+        bodyTa.placeholder = 'Текст заметки...';
+        bodyTa.rows = 14;
+        bodyTa.style.minHeight = '300px';
+
+        const bar = document.createElement('div');
+        bar.style.cssText = 'display:flex;gap:10px;margin-top:16px;';
+
+        const save = document.createElement('button');
+        save.className = 'btn-primary';
+        save.textContent = 'Сохранить';
+        save.onclick = () => {
+          Notes.update(id, { title: titleIn.value, body: bodyTa.value });
+          PageStack.updateHeader();
+          toast('Заметка сохранена');
+          Sound.play('click');
+        };
+
+        const del = document.createElement('button');
+        del.className = 'btn-secondary';
+        del.textContent = 'Удалить';
+        del.onclick = () => {
+          if (confirm('Удалить заметку?')) {
+            Notes.remove(id);
+            toast('Заметка удалена');
+            renderBadges();
+            PageStack.pop();
+          }
+        };
+
+        bar.appendChild(save);
+        bar.appendChild(del);
+        wrap.appendChild(titleIn);
+        wrap.appendChild(bodyTa);
+        wrap.appendChild(bar);
+        return wrap;
+      }
+    };
+  }
+};
+
+/* ---------- SETTINGS ---------- */
+Apps.settings = {
+  title: 'Настройки',
+  open() {
+    PageStack.clear();
+    PageStack.push(this.mainPage());
+  },
+  mainPage() {
+    const self = this;
+    return {
+      title: 'Настройки',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        const card = document.createElement('div');
+        card.className = 'list-card';
+
+        const rows = [
+          { icon: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', label: 'Имя устройства', val: Settings.get('deviceName'), action: () => PageStack.push(self.textPage('Имя устройства', Settings.get('deviceName'), v => { Settings.set('deviceName', v); toast('Сохранено'); })) },
+          { icon: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18"/>', label: 'Тема', val: Settings.get('theme') === 'dark' ? 'Тёмная' : 'Светлая', action: () => { Settings.set('theme', Settings.get('theme') === 'dark' ? 'light' : 'dark'); Settings.applyTheme(); toast('Тема изменена'); Sound.play('click'); PageStack.replace(self.mainPage()); } },
+          { icon: '<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15 9a4 4 0 0 1 0 6"/>', label: 'Звуки', val: Settings.get('sound') ? 'Вкл' : 'Выкл', action: () => { const v = !Settings.get('sound'); Settings.set('sound', v); Sound.setEnabled(v); toast(v ? 'Звуки включены' : 'Звуки выключены'); PageStack.replace(self.mainPage()); } },
+          { icon: '<path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0"/>', label: 'Wi-Fi', val: Settings.get('wifi') ? 'Вкл' : 'Выкл', action: () => { Settings.set('wifi', !Settings.get('wifi')); toast('Изменено'); PageStack.replace(self.mainPage()); } },
+          { icon: '<path d="M7 7l10 10M17 7 7 17"/>', label: 'Bluetooth', val: Settings.get('bluetooth') ? 'Вкл' : 'Выкл', action: () => { Settings.set('bluetooth', !Settings.get('bluetooth')); toast('Изменено'); PageStack.replace(self.mainPage()); } },
+          { icon: '<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15 9a4 4 0 0 1 0 6"/>', label: 'Громкость', val: Settings.get('volume') + '%', action: () => PageStack.push(self.volumePage()) },
+          { icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>', label: 'Сброс', val: '', action: () => { if (confirm('Сбросить все данные?')) { localStorage.clear(); location.reload(); } } }
+        ];
+
+        rows.forEach(r => {
+          const row = document.createElement('div');
+          row.className = 'list-row';
+          row.innerHTML = `
+            <svg class="row-icon" viewBox="0 0 24 24">${r.icon}</svg>
+            <span>${r.label}</span>
+            <span class="val">${escapeHtml(r.val)}</span>
+            <span class="chev">›</span>
+          `;
+          row.onclick = r.action;
+          card.appendChild(row);
+        });
+
+        wrap.appendChild(card);
+        return wrap;
+      }
+    };
+  },
+  textPage(title, value, onSave) {
+    return {
+      title,
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        const inp = document.createElement('input');
+        inp.value = value;
+        inp.style.marginBottom = '12px';
+        const btn = document.createElement('button');
+        btn.className = 'btn-primary';
+        btn.textContent = 'Сохранить';
+        btn.onclick = () => { onSave(inp.value); PageStack.pop(); };
+        wrap.appendChild(inp);
+        wrap.appendChild(btn);
+        return wrap;
+      }
+    };
+  },
+  volumePage() {
+    return {
+      title: 'Громкость',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        const inp = document.createElement('input');
+        inp.type = 'range';
+        inp.min = 0; inp.max = 100;
+        inp.value = Settings.get('volume');
+        inp.style.marginTop = '20px';
+        const label = document.createElement('div');
+        label.style.cssText = 'text-align:center;font-size:24px;font-weight:300;margin-top:20px';
+        label.textContent = inp.value + '%';
+        inp.oninput = () => { label.textContent = inp.value + '%'; };
+        inp.onchange = () => { Settings.set('volume', +inp.value); toast('Сохранено'); Sound.play('click'); };
+        wrap.appendChild(inp);
+        wrap.appendChild(label);
+        return wrap;
+      }
+    };
+  }
+};
+
+/* ---------- CALCULATOR ---------- */
+Apps.calculator = {
+  title: 'Калькулятор',
+  open() {
+    PageStack.clear();
+    let expr = '';
+    let display = '0';
+    const update = () => {
+      const el = document.getElementById('calc-display');
+      if (el) el.textContent = display;
+    };
+    PageStack.push({
+      title: 'Калькулятор',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        wrap.style.padding = '16px';
+
+        const disp = document.createElement('div');
+        disp.id = 'calc-display';
+        disp.style.cssText = 'background:var(--bg-elevated);border-radius:12px;padding:24px;font-size:42px;font-weight:200;text-align:right;margin-bottom:16px;overflow:hidden;text-overflow:ellipsis;';
+        disp.textContent = display;
+
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:8px;';
+
+        const buttons = ['C','←','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
+
+        buttons.forEach(b => {
+          const btn = document.createElement('button');
+          btn.textContent = b;
+          const isOp = ['÷','×','−','+','='].includes(b);
+          const isEq = b === '=';
+          btn.style.cssText = `
+            padding: 18px 0; font-size:20px; font-family:inherit;
+            border:none; border-radius:12px; cursor:pointer;
+            background: ${isEq ? '#E95420' : isOp ? 'rgba(128,128,128,0.15)' : 'var(--bg-elevated)'};
+            color: ${isEq ? '#fff' : 'var(--text-color)'};
+            font-weight: ${isEq || isOp ? 500 : 400};
+            transition: transform 0.1s, background 0.1s;
+          `;
+          if (b === '0') btn.style.gridColumn = 'span 2';
+          if (b === '=') btn.style.gridColumn = 'span 2';
+          btn.onclick = () => {
+            Sound.play('click');
+            if (b === 'C') { expr = ''; display = '0'; }
+            else if (b === '←') { expr = expr.slice(0, -1); display = expr || '0'; }
+            else if (b === '=') {
+              try {
+                const js = expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+                const res = Function('"use strict";return (' + js + ')')();
+                display = String(res);
+                expr = display;
+              } catch { display = 'Ошибка'; expr = ''; Sound.play('error'); }
+            } else { expr += b; display = expr; }
+            update();
+          };
+          grid.appendChild(btn);
+        });
+
+        wrap.appendChild(disp);
+        wrap.appendChild(grid);
+        return wrap;
+      }
+    });
+  }
+};
+
+/* ---------- WEATHER ---------- */
+Apps.weather = {
+  title: 'Погода',
+  open() {
+    PageStack.clear();
+    PageStack.push({
+      title: 'Погода',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        wrap.style.textAlign = 'center';
+        wrap.style.paddingTop = '40px';
+        wrap.innerHTML = `
+          <svg viewBox="0 0 24 24" style="width:100px;height:100px;margin:0 auto;color:#E95420;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round">
+            <circle cx="9" cy="9" r="4"/><path d="M9 2v2M2 9h2M4 4l1.5 1.5M14 4l-1.5 1.5M6 17a4 4 0 0 1 4-4 5 5 0 0 1 9 2 3 3 0 0 1-1 6H9a3 3 0 0 1-3-3z"/>
+          </svg>
+          <h2 style="font-size:56px;font-weight:200;margin:20px 0 6px">+18°</h2>
+          <p style="color:var(--text-dim);font-size:14px">Москва, ясно</p>
+          <div style="display:flex;justify-content:space-around;margin-top:40px;color:var(--text-dim);font-size:13px">
+            <div>Пн<br><b>+20</b></div><div>Вт<br><b>+19</b></div><div>Ср<br><b>+17</b></div><div>Чт<br><b>+15</b></div>
+          </div>
+        `;
+        return wrap;
+      }
+    });
+  }
+};
+
+/* ---------- GALLERY ---------- */
+Apps.gallery = {
+  title: 'Галерея',
+  open() {
+    PageStack.clear();
+    PageStack.push({
+      title: 'Галерея',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        wrap.style.display = 'grid';
+        wrap.style.gridTemplateColumns = 'repeat(3,1fr)';
+        wrap.style.gap = '8px';
+        wrap.style.padding = '12px';
+        for (let i = 0; i < 12; i++) {
+          const cell = document.createElement('div');
+          cell.style.aspectRatio = '1';
+          cell.style.background = `hsl(${i * 30}, 65%, 65%)`;
+          cell.style.borderRadius = '8px';
+          cell.style.cursor = 'pointer';
+          cell.onclick = () => { toast('Фото ' + (i + 1)); Sound.play('click'); };
+          wrap.appendChild(cell);
+        }
+        return wrap;
+      }
+    });
+  }
+};
+
+/* ---------- MUSIC ---------- */
+Apps.music = {
+  title: 'Музыка',
+  open() {
+    PageStack.clear();
+    PageStack.push({
+      title: 'Музыка',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        wrap.style.textAlign = 'center';
+        wrap.style.paddingTop = '30px';
+        wrap.innerHTML = `
+          <div style="width:220px;height:220px;margin:0 auto;background:linear-gradient(135deg,#E95420,#772953);border-radius:20px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,0.25)">
+            <svg viewBox="0 0 24 24" style="width:80px;height:80px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round">
+              <path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>
+            </svg>
+          </div>
+          <h3 style="margin-top:24px;font-weight:500">Ubuntu Touch Theme</h3>
+          <p style="color:var(--text-dim);font-size:13px">Ubuntu Sounds</p>
+          <div style="margin-top:24px"><button class="btn-primary">▶ Воспроизвести</button></div>
+        `;
+        return wrap;
+      }
+    });
+  }
+};
+
+/* ---------- BROWSER ---------- */
+Apps.browser = {
+  title: 'Браузер',
+  open() {
+    PageStack.clear();
+    PageStack.push({
+      title: 'Браузер',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.className = 'page-content';
+        wrap.innerHTML = `
+          <input placeholder="Введите адрес" value="https://ubuntu.com" style="margin-bottom:12px">
+          <button class="btn-primary">Перейти</button>
+          <div style="margin-top:24px;padding:24px;background:var(--bg-elevated);border-radius:10px;text-align:center;color:var(--text-dim);">
+            <svg viewBox="0 0 24 24" style="width:60px;height:60px;margin:0 auto 12px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round">
+              <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/>
+            </svg>
+            Ubuntu — веб-браузер
+          </div>
+        `;
+        return wrap;
+      }
+    });
+  }
+};
+
+/* ---------- CAMERA ---------- */
+Apps.camera = {
+  title: 'Камера',
+  open() {
+    PageStack.clear();
+    PageStack.push({
+      title: 'Камера',
+      render() {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'height:100%;background:#000;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.5);flex-direction:column;gap:20px;';
+        wrap.innerHTML = `
+          <svg viewBox="0 0 24 24" style="width:80px;height:80px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round">
+            <path d="M3 8h4l2-2h6l2 2h4v11H3z"/><circle cx="12" cy="13" r="4"/>
+          </svg>
+          <button class="btn-primary" id="cam-btn">Сделать снимок</button>
+        `;
+        setTimeout(() => {
+          const b = wrap.querySelector('#cam-btn');
+          if (b) b.onclick = () => {
+            Notifications.add({ app: 'camera', title: 'Камера', body: 'Снимок сделан', icon: 'camera' });
+            toast('📸 Снимок сделан');
+            Sound.play('click');
+          };
+        }, 0);
+        return wrap;
+      }
+    });
+  }
+};
+
+/* ==========================================================
+   APP REGISTRY
+   ========================================================== */
+const APP_REGISTRY = [
+  { id: 'files', name: 'Файлы', bg: '#E95420', fg: '#fff', svg: '<path d="M4 4h6l2 3h8v13H4z"/>' },
+  { id: 'terminal', name: 'Терминал', bg: '#1E1E1E', fg: '#4af626', svg: '<path d="M4 6l5 6-5 6M12 18h8"/>' },
+  { id: 'notes', name: 'Заметки', bg: '#F5A623', fg: '#fff', svg: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>' },
+  { id: 'calculator', name: 'Калькулятор', bg: '#4A90E2', fg: '#fff', svg: '<rect x="4" y="3" width="16" height="18" rx="2"/><rect x="7" y="6" width="10" height="3" rx="0.5"/><circle cx="8" cy="13" r="1"/><circle cx="12" cy="13" r="1"/><circle cx="16" cy="13" r="1"/><circle cx="8" cy="17" r="1"/><circle cx="12" cy="17" r="1"/><circle cx="16" cy="17" r="1"/>' },
+  { id: 'weather', name: 'Погода', bg: '#00A0B0', fg: '#fff', svg: '<circle cx="9" cy="9" r="3"/><path d="M9 3v2M3 9h2M4.5 4.5l1.5 1.5M13.5 4.5 12 6M6 16a4 4 0 0 1 4-4 5 5 0 0 1 9 2 3 3 0 0 1-1 6H9a3 3 0 0 1-3-3z"/>' },
+  { id: 'camera', name: 'Камера', bg: '#7B1FA2', fg: '#fff', svg: '<path d="M3 8h4l2-2h6l2 2h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>' },
+  { id: 'gallery', name: 'Галерея', bg: '#E91E63', fg: '#fff', svg: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 8"/>' },
+  { id: 'music', name: 'Музыка', bg: '#9C27B0', fg: '#fff', svg: '<path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>' },
+  { id: 'browser', name: 'Браузер', bg: '#2C001E', fg: '#fff', svg: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/>' },
+  { id: 'settings', name: 'Настройки', bg: '#0077C8', fg: '#fff', svg: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 1-.1 1.2l2 1.6-2 3.4-2.3-1a7 7 0 0 1-2 1.2l-.3 2.5h-4l-.3-2.5a7 7 0 0 1-2-1.2l-2.3 1-2-3.4 2-1.6A7 7 0 0 1 5 12a7 7 0 0 1 .1-1.2l-2-1.6 2-3.4 2.3 1a7 7 0 0 1 2-1.2l.3-2.5h4l.3 2.5a7 7 0 0 1 2 1.2l2.3-1 2 3.4-2 1.6A7 7 0 0 1 19 12z"/>' }
+];
+
+/* ==========================================================
+   BADGES
+   ========================================================== */
+function getBadges() {
+  const b = {};
+  const unread = Notes.unread();
+  if (unread > 0) b.notes = unread;
+  return b;
+}
+
+function renderBadges() {
+  const badges = getBadges();
+  document.querySelectorAll('.app-icon').forEach(el => {
+    const id = el.dataset.app;
+    const box = el.querySelector('.icon-box');
+    if (!box) return;
+    const old = box.querySelector('.badge');
+    if (old) old.remove();
+    if (badges[id]) {
+      const b = document.createElement('div');
+      b.className = 'badge';
+      b.textContent = badges[id] > 99 ? '99+' : badges[id];
+      box.appendChild(b);
+    }
+  });
+  document.querySelectorAll('.launcher-icon').forEach(el => {
+    const id = el.dataset.app;
+    const old = el.querySelector('.badge');
+    if (old) old.remove();
+    if (badges[id]) {
+      const b = document.createElement('div');
+      b.className = 'badge';
+      b.textContent = badges[id] > 99 ? '99+' : badges[id];
+      el.appendChild(b);
+    }
+  });
+}
+
+function renderNotifBadge() {
+  const btn = document.getElementById('btn-notif');
+  if (!btn) return;
+  const old = btn.querySelector('.panel-badge');
+  if (old) old.remove();
+  const count = Notifications.all.length;
+  if (count > 0) {
+    const b = document.createElement('div');
+    b.className = 'panel-badge';
+    b.textContent = count > 9 ? '9+' : count;
+    btn.appendChild(b);
+  }
+}
+
+/* ==========================================================
+   BUILD UI
+   ========================================================== */
+function buildDash() {
+  const grid = document.getElementById('dash-grid');
+  if (!grid) { console.error('dash-grid not found'); return; }
+  grid.innerHTML = '';
+  APP_REGISTRY.forEach(app => {
+    const el = document.createElement('div');
+    el.className = 'app-icon';
+    el.dataset.app = app.id;
+    el.dataset.name = app.name.toLowerCase();
+    el.innerHTML = `
+      <div class="icon-box" style="background:${app.bg};color:${app.fg};">
+        <svg viewBox="0 0 24 24">${app.svg}</svg>
+      </div>
+      <div class="label">${app.name}</div>
+    `;
+    attachAppHandlers(el, app.id);
+    grid.appendChild(el);
+  });
+  renderBadges();
+}
+
+function buildLauncher() {
+  const l = document.getElementById('launcher');
+  if (!l) return;
+  l.innerHTML = '';
+  ['files', 'terminal', 'notes', 'settings'].forEach(id => {
+    const app = APP_REGISTRY.find(a => a.id === id);
+    if (!app) return;
+    const el = document.createElement('div');
+    el.className = 'launcher-icon';
+    el.dataset.app = id;
+    el.style.background = app.bg;
+    el.style.color = app.fg;
+    el.innerHTML = `<svg viewBox="0 0 24 24">${app.svg}</svg>`;
+    el.onclick = (e) => { e.stopPropagation(); openApp(id); };
+    l.appendChild(el);
+  });
+  renderBadges();
+}
+
+/* ==========================================================
+   SEARCH
+   ========================================================== */
+function setupSearch() {
+  const input = document.getElementById('search-input');
+  if (!input) return;
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    document.querySelectorAll('.app-icon').forEach(el => {
+      const name = el.dataset.name || '';
+      const match = !q || name.includes(q);
+      el.classList.toggle('hidden-app', !match);
+    });
+    const grid = document.getElementById('dash-grid');
+    const empty = grid.querySelector('.no-results');
+    const visible = grid.querySelectorAll('.app-icon:not(.hidden-app)').length;
+    if (visible === 0) {
+      if (!empty) {
+        const e = document.createElement('div');
+        e.className = 'no-results';
+        e.textContent = 'Ничего не найдено';
+        grid.appendChild(e);
+      }
+    } else if (empty) empty.remove();
+  });
+}
+
+/* ==========================================================
+   LONG PRESS + CONTEXT MENU
+   ========================================================== */
+function attachAppHandlers(el, appId) {
+  let pressTimer = null;
+  let longPressed = false;
+  let startX, startY;
+
+  const start = (e) => {
+    longPressed = false;
+    const pt = e.touches ? e.touches[0] : e;
+    startX = pt.clientX;
+    startY = pt.clientY;
+    el.classList.add('pressing');
+    pressTimer = setTimeout(() => {
+      longPressed = true;
+      el.classList.remove('pressing');
+      showContextMenu(appId, startX, startY);
+      if (navigator.vibrate) navigator.vibrate(30);
+    }, 500);
+  };
+
+  const cancel = () => { clearTimeout(pressTimer); el.classList.remove('pressing'); };
+
+  const move = (e) => {
+    const pt = e.touches ? e.touches[0] : e;
+    if (Math.abs(pt.clientX - startX) > 10 || Math.abs(pt.clientY - startY) > 10) cancel();
+  };
+
+  const end = () => {
+    clearTimeout(pressTimer);
+    el.classList.remove('pressing');
+    if (!longPressed) openApp(appId);
+  };
+
+  el.addEventListener('touchstart', start, {passive: true});
+  el.addEventListener('touchmove', move, {passive: true});
+  el.addEventListener('touchend', end);
+  el.addEventListener('touchcancel', cancel);
+  el.addEventListener('mousedown', start);
+  el.addEventListener('mousemove', move);
+  el.addEventListener('mouseup', end);
+  el.addEventListener('mouseleave', cancel);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+function showContextMenu(appId, x, y) {
+  const menu = document.getElementById('context-menu');
+  menu.innerHTML = `
+    <div class="ctx-item" data-action="open">
+      <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      Открыть
+    </div>
+    <div class="ctx-item" data-action="notify">
+      <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+      Тестовое уведомление
+    </div>
+  `;
+
+  const w = 200, h = 110;
+  const maxX = window.innerWidth - w - 10;
+  const maxY = window.innerHeight - h - 10;
+  menu.style.left = Math.min(x, maxX) + 'px';
+  menu.style.top = Math.min(y, maxY) + 'px';
+  menu.classList.add('show');
+
+  menu.querySelectorAll('.ctx-item').forEach(item => {
+    item.onclick = (e) => {
+      e.stopPropagation();
+      const action = item.dataset.action;
+      hideContextMenu();
+      if (action === 'open') openApp(appId);
+      else if (action === 'notify') {
+        Notifications.add({ app: appId, title: 'Тест', body: 'Уведомление от ' + appId, icon: appId });
+        toast('Уведомление отправлено');
+      }
+    };
+  });
+}
+
+function hideContextMenu() {
+  const m = document.getElementById('context-menu');
+  if (m) m.classList.remove('show');
+}
+
+/* ==========================================================
+   NOTIFICATIONS UI
+   ========================================================== */
+function renderNotifList() {
+  const list = document.getElementById('notif-list');
+  if (!list) return;
+  list.innerHTML = '';
+  if (Notifications.all.length === 0) {
+    const e = document.createElement('div');
+    e.className = 'notif-empty';
+    e.textContent = 'Нет уведомлений';
+    list.appendChild(e);
+    return;
+  }
+  const icons = {
+    notes: '#F5A623',
+    terminal: '#1E1E1E',
+    files: '#E95420',
+    camera: '#7B1FA2',
+    settings: '#0077C8',
+    system: '#666'
+  };
+  Notifications.all.forEach(n => {
+    const reg = APP_REGISTRY.find(a => a.id === n.app);
+    const card = document.createElement('div');
+    card.className = 'notif-card';
+    const timeAgo = getTimeAgo(n.time);
+    card.innerHTML = `
+      <div class="notif-icon" style="background:${icons[n.app] || '#666'};color:#fff">
+        <svg viewBox="0 0 24 24">${reg ? reg.svg : '<circle cx="12" cy="12" r="9"/>'}</svg>
+      </div>
+      <div class="notif-body">
+        <div class="notif-title">${escapeHtml(n.title)}</div>
+        <div class="notif-text">${escapeHtml(n.body)}</div>
+        <div class="notif-time">${timeAgo}</div>
+      </div>
+      <div class="notif-close" data-id="${n.id}">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </div>
+    `;
+    card.querySelector('.notif-close').onclick = (e) => {
+      e.stopPropagation();
+      Notifications.remove(n.id);
+    };
+    list.appendChild(card);
+  });
+}
+
+function getTimeAgo(ts) {
+  const diff = Math.floor((Date.now() - ts) / 1000);
+  if (diff < 60) return 'только что';
+  if (diff < 3600) return Math.floor(diff / 60) + ' мин назад';
+  if (diff < 86400) return Math.floor(diff / 3600) + ' ч назад';
+  return Math.floor(diff / 86400) + ' дн назад';
+}
+
+function setupNotifShade() {
+  const btn = document.getElementById('btn-notif');
+  const shade = document.getElementById('notif-shade');
+  const closeBtn = document.getElementById('notif-close');
+  const clearBtn = document.getElementById('notif-clear');
+
+  if (btn) btn.addEventListener('click', () => {
+    shade.classList.toggle('show');
+    renderNotifList();
+  });
+  if (closeBtn) closeBtn.addEventListener('click', () => shade.classList.remove('show'));
+  if (clearBtn) clearBtn.addEventListener('click', () => Notifications.clear());
+}
+
+/* ==========================================================
+   OPEN / CLOSE APP
+   ========================================================== */
+let currentApp = null;
+
+function openApp(id) {
+  const app = Apps[id];
+  if (!app) { toast('Приложение не найдено'); return; }
+  currentApp = id;
+  Sound.play('open');
+
+  document.getElementById('app-window').classList.add('open');
+  document.getElementById('dash').classList.add('hidden');
+  document.getElementById('launcher').classList.add('hide-for-app');
+
+  document.getElementById('window-title').textContent = app.title;
+  document.querySelectorAll('.launcher-icon').forEach(el =>
+    el.classList.toggle('active', el.dataset.app === id));
+
+  app.open();
+  updateNavButtons();
+}
+
+function closeApp() {
+  if (!currentApp) return;
+  Sound.play('close');
+  document.getElementById('app-window').classList.remove('open');
+  document.getElementById('dash').classList.remove('hidden');
+  document.getElementById('launcher').classList.remove('hide-for-app');
+
+  PageStack.reset();
+  currentApp = null;
+  document.querySelectorAll('.launcher-icon').forEach(el => el.classList.remove('active'));
+  updateNavButtons();
+}
+
+/* ==========================================================
+   NAV BUTTONS
+   ========================================================== */
+function updateNavButtons() {
+  const btnBack = document.getElementById('btn-back-panel');
+  if (!btnBack) return;
+  const appOpen = !!currentApp;
+  if (!appOpen) {
+    btnBack.classList.add('disabled');
+    btnBack.classList.remove('highlight');
+  } else {
+    btnBack.classList.remove('disabled');
+    btnBack.classList.toggle('highlight', PageStack.stack.length > 1);
+  }
+}
+
+function pageStackBack() {
+  if (PageStack.stack.length > 1) PageStack.pop();
+  else closeApp();
+}
+
+/* ==========================================================
+   SPREAD
+   ========================================================== */
+function toggleSpread() {
+  const s = document.getElementById('spread');
+  if (s.classList.contains('show')) { closeSpread(); return; }
+  openSpread();
+}
+
+function openSpread() {
+  const s = document.getElementById('spread');
+  s.innerHTML = '';
+  const topBar = document.createElement('div');
+  topBar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:14px;font-weight:500;';
+  topBar.innerHTML = '<span>Открытые приложения</span>';
+  const close = document.createElement('div');
+  close.style.cssText = 'width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;cursor:pointer;';
+  close.innerHTML = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  close.onclick = closeSpread;
+  topBar.appendChild(close);
+  s.appendChild(topBar);
+
+  const grid = document.createElement('div');
+  grid.className = 'spread-grid';
+
+  if (currentApp) {
+    const app = Apps[currentApp];
+    const reg = APP_REGISTRY.find(a => a.id === currentApp);
+    const card = document.createElement('div');
+    card.className = 'spread-card';
+    card.innerHTML = `
+      <div class="card-header">
+        <svg viewBox="0 0 24 24">${reg.svg}</svg>
+        <span>${app.title}</span>
+        <div class="card-close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
+      </div>
+      <div class="card-body">
+        <div style="padding:20px;text-align:center">
+          <div style="width:70px;height:70px;margin:0 auto 12px;background:${reg.bg};color:${reg.fg};border-radius:16px;display:flex;align-items:center;justify-content:center">
+            <svg viewBox="0 0 24 24" style="width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">${reg.svg}</svg>
+          </div>
+          <div style="color:var(--text-dim);font-size:12px">${reg.name}</div>
+        </div>
+      </div>
+    `;
+    card.querySelector('.card-close').onclick = (e) => {
+      e.stopPropagation();
+      closeApp();
+      closeSpread();
+    };
+    card.onclick = closeSpread;
+    grid.appendChild(card);
+  } else {
+    const empty = document.createElement('div');
+    empty.className = 'spread-empty';
+    empty.textContent = 'Нет открытых приложений';
+    grid.appendChild(empty);
+  }
+  s.appendChild(grid);
+  s.classList.add('show');
+}
+
+function closeSpread() {
+  const s = document.getElementById('spread');
+  if (s) s.classList.remove('show');
+}
+
+/* ==========================================================
+   TOAST & HELPERS
+   ========================================================== */
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+/* ==========================================================
+   CLOCK
+   ========================================================== */
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const cp = document.getElementById('clock-panel');
+  const cl = document.getElementById('clock-large');
+  if (cp) cp.textContent = `${hh}:${mm}`;
+  if (cl) cl.textContent = `${hh}:${mm}`;
+
+  const dShort = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+  const mShort = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  const dFull = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+  const mFull = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+
+  const dp = document.getElementById('datetime-panel');
+  if (dp) dp.textContent = `${dShort[now.getDay()]}, ${now.getDate()} ${mShort[now.getMonth()]}`;
+  const dl = document.getElementById('date-large');
+  if (dl) dl.textContent = `${dFull[now.getDay()]}, ${now.getDate()} ${mFull[now.getMonth()]}`;
+}
+
+/* ==========================================================
+   PARTICLES
+   ========================================================== */
+function spawnParticles() {
+  const container = document.getElementById('particles');
+  if (!container) return;
+  container.innerHTML = '';
+  const count = 20;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = 2 + Math.random() * 4;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.bottom = '-20px';
+    p.style.animationDuration = (8 + Math.random() * 12) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    container.appendChild(p);
+  }
+}
+
+/* ==========================================================
+   UNLOCK / LOCK
+   ========================================================== */
+let unlocked = false;
+function unlock() {
+  if (unlocked) return;
+  unlocked = true;
+  Sound.play('open');
+  document.getElementById('welcome').classList.add('hidden');
+  document.getElementById('dash').classList.remove('hidden');
+  document.getElementById('launcher').classList.add('show');
+}
+
+function lock() {
+  unlocked = false;
+  Sound.play('close');
+  document.getElementById('welcome').classList.remove('hidden');
+  document.getElementById('dash').classList.add('hidden');
+  document.getElementById('launcher').classList.remove('show');
+  document.getElementById('launcher').classList.remove('hide-for-app');
+  if (currentApp) closeApp();
+}
+
+/* ==========================================================
+   EDGE SWIPES
+   ========================================================== */
+function setupEdgeSwipes() {
+  const device = document.getElementById('device');
+  const edgeLeft = document.getElementById('edge-left');
+  const edgeBottom = document.getElementById('edge-bottom');
+  const edgeTop = document.getElementById('edge-top');
+  const EDGE_SIZE = 24;
+  const THRESHOLD = 60;
+
+  let active = null;
+  let startX = 0, startY = 0;
+  const topH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 28;
+
+  const reset = () => {
+    edgeLeft.classList.remove('active');
+    edgeBottom.classList.remove('active');
+    edgeTop.classList.remove('active');
+    active = null;
+  };
+
+  const onStart = (e) => {
+    const pt = e.touches ? e.touches[0] : e;
+    startX = pt.clientX;
+    startY = pt.clientY;
+    const H = window.innerHeight;
+
+    if (startX <= EDGE_SIZE) {
+      active = 'left';
+      edgeLeft.classList.add('active');
+    } else if (startY >= H - EDGE_SIZE) {
+      active = 'bottom';
+      edgeBottom.classList.add('active');
+    } else if (startY <= EDGE_SIZE + topH && startY > topH) {
+      active = 'top';
+      edgeTop.classList.add('active');
+    }
+  };
+
+  const onMove = (e) => {
+    if (!active) return;
+    const pt = e.touches ? e.touches[0] : e;
+    const dx = pt.clientX - startX;
+    const dy = pt.clientY - startY;
+
+    if (active === 'left' && Math.abs(dx) > THRESHOLD) {
+      if (dx > 0) {
+        if (!unlocked) unlock();
+        else document.getElementById('launcher').classList.add('show');
+      } else {
+        document.getElementById('launcher').classList.remove('show');
+      }
+      active = null;
+      edgeLeft.classList.remove('active');
+    } else if (active === 'bottom' && -dy > THRESHOLD) {
+      if (!unlocked) unlock();
+      else if (currentApp) openSpread();
+      active = null;
+      edgeBottom.classList.remove('active');
+    } else if (active === 'top' && dy > THRESHOLD) {
+      if (document.getElementById('notif-shade').classList.contains('show')) {
+        document.getElementById('notif-shade').classList.remove('show');
+      } else if (document.getElementById('spread').classList.contains('show')) {
+        closeSpread();
+      } else {
+        document.getElementById('notif-shade').classList.add('show');
+        renderNotifList();
+      }
+      active = null;
+      edgeTop.classList.remove('active');
+    }
+  };
+
+  const onEnd = () => reset();
+
+  device.addEventListener('touchstart', onStart, {passive: true});
+  device.addEventListener('touchmove', onMove, {passive: true});
+  device.addEventListener('touchend', onEnd);
+  device.addEventListener('mousedown', onStart);
+  device.addEventListener('mousemove', onMove);
+  device.addEventListener('mouseup', onEnd);
+}
+
+/* ==========================================================
+   NAV BUTTONS HANDLERS
+   ========================================================== */
+function setupNavButtons() {
+  const btnHome = document.getElementById('btn-home');
+  const btnBack = document.getElementById('btn-back-panel');
+  const btnApps = document.getElementById('btn-apps');
+
+  if (btnHome) btnHome.addEventListener('click', () => {
+    Sound.play('click');
+    if (currentApp) closeApp();
+    else document.getElementById('dash').scrollTop = 0;
+    updateNavButtons();
+  });
+
+  if (btnBack) btnBack.addEventListener('click', () => {
+    Sound.play('click');
+    if (!currentApp) return;
+    if (PageStack.stack.length > 1) PageStack.pop();
+    else closeApp();
+    updateNavButtons();
+  });
+
+  if (btnApps) btnApps.addEventListener('click', () => {
+    Sound.play('click');
+    if (currentApp) closeApp();
+    document.getElementById('dash').classList.remove('hidden');
+    document.getElementById('dash').scrollTop = 0;
+    const dash = document.getElementById('dash');
+    dash.style.transition = 'none';
+    dash.style.transform = 'scale(0.98)';
+    requestAnimationFrame(() => {
+      dash.style.transition = '';
+      dash.style.transform = '';
+    });
+    updateNavButtons();
+  });
+}
+
+/* ==========================================================
+   INIT
+   ========================================================== */
+function init() {
+  FS.init();
+  Notes.init();
+  Notifications.init();
+  Settings.init();
+  Sound.init();
+  PageStack.init();
+  buildDash();
+  buildLauncher();
+  setupNavButtons();
+  setupNotifShade();
+  setupSearch();
+  setupEdgeSwipes();
+  spawnParticles();
+  updateClock();
+  setInterval(updateClock, 1000);
+  renderNotifBadge();
+
+  if (Notifications.all.length === 0) {
+    Notifications.add({
+      app: 'system',
+      title: 'Добро пожаловать',
+      body: 'Ubuntu Touch v6.1 — свайпайте от краёв: слева лаунчер, снизу обзор, сверху уведомления',
+      icon: 'system'
+    });
+  }
+
+  const w = document.getElementById('welcome');
+  if (w) {
+    w.addEventListener('click', unlock);
+    w.addEventListener('touchstart', e => {
+      const startY = e.touches[0].clientY;
+      const end = ev => {
+        if (startY - ev.changedTouches[0].clientY > 50) unlock();
+        document.removeEventListener('touchend', end);
+      };
+      document.addEventListener('touchend', end);
+    }, {passive: true});
+    let mDown = 0;
+    w.addEventListener('mousedown', e => mDown = e.clientY);
+    w.addEventListener('mouseup', e => { if (mDown - e.clientY > 40) unlock(); });
+  }
+
+  const home = document.getElementById('home-indicator');
+  if (home) home.addEventListener('click', () => {
+    if (currentApp) closeApp();
+    else if (!unlocked) unlock();
+    else lock();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#context-menu')) hideContextMenu();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (document.getElementById('notif-shade').classList.contains('show')) {
+        document.getElementById('notif-shade').classList.remove('show');
+      } else if (document.getElementById('context-menu').classList.contains('show')) {
+        hideContextMenu();
+      } else if (document.getElementById('spread').classList.contains('show')) {
+        closeSpread();
+      } else if (currentApp) closeApp();
+      else if (!unlocked) unlock();
+    }
+  });
+
+  updateNavButtons();
+}
+
+init();
+</script>
+</body>
+</html>
